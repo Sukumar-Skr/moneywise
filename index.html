@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MoneyWise</title>
+<style>
+body{font-family:Arial;text-align:center;background:#e8f5e9;padding:20px}
+.box{background:white;padding:20px;border-radius:15px;max-width:400px;margin:auto}
+input{padding:10px;width:90%;margin:5px;border-radius:8px;border:1px solid #ccc}
+button{padding:10px 20px;background:green;color:white;border:none;border-radius:8px}
+</style>
+</head>
+<body>
+<div class="box">
+<h1>💰 MoneyWise</h1>
+<p>Tor Taka, Tor Buddhi!</p>
+<input id="taka" type="number" placeholder="Koto taka?">
+<br><br>
+<button onclick="add()">Add Khoroch</button>
+<h2 id="total">Total: 0 Taka</h2>
+</div>
+<script>
+let total=0;
+function add(){
+let v=document.getElementById('taka').value;
+total+=Number(v);
+document.getElementById('total').innerText="Total: "+total+" Taka";
+document.getElementById('taka').value="";
+}
+</script>
+</body>
+</html>
