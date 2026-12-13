@@ -1,31 +1,64 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>MoneyWise</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MoneyWise - Pocket Money Tracker</title>
 <style>
-body{font-family:Arial;text-align:center;background:#e8f5e9;padding:20px}
-.box{background:white;padding:20px;border-radius:15px;max-width:400px;margin:auto}
-input{padding:10px;width:90%;margin:5px;border-radius:8px;border:1px solid #ccc}
-button{padding:10px 20px;background:green;color:white;border:none;border-radius:8px}
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#f1f5ff;padding:12px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+h1{margin:0;font-size:22px} h2{margin:0 0 10px;font-size:18px}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.box{background:#eef4ff;border-radius:12px;padding:12px;text-align:center}
+.box b{font-size:20px;display:block}
+input,select{width:100%;padding:10px;margin:6px 0;border:1px solid #ddd;border-radius:10px}
+button{padding:11px 14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;width:100%}
+button.gray{background:#64748b} button.red{background:#ef4444}
+.row{display:flex;gap:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}
+.bar{height:10px;background:#e5e7eb;border-radius:20px;overflow:hidden}
+.fill{height:100%;background:#22c55e}
+.alert{background:#fff7ed;border-left:4px solid #f59e0b;padding:10px;border-radius:10px;margin:6px 0}
+.chart i{display:block;height:18px;background:#2563eb;border-radius:6px}
 </style>
 </head>
 <body>
-<div class="box">
-<h1>💰 MoneyWise</h1>
-<p>Tor Taka, Tor Buddhi!</p>
-<input id="taka" type="number" placeholder="Koto taka?">
-<br><br>
-<button onclick="add()">Add Khoroch</button>
-<h2 id="total">Total: 0 Taka</h2>
-</div>
+<div class="card"><h1>💰 MoneyWise</h1><p style="margin:4px 0;color:#666">Pocket Money Tracker - For Students</p>
+<div class="grid"><div class="box">Received<b id="tIn">₹0</b></div><div class="box">Spent<b id="tOut">₹0</b></div><div class="box">Balance<b id="tBal">₹0</b></div></div></div>
+<div class="card"><h2>🎯 Savings Goal</h2>
+<input id="gName" placeholder="Goal Name - e.g. New Cycle">
+<input id="gAmt" type="number" placeholder="Goal Amount ₹ - e.g. 2000">
+<input id="gDate" type="date">
+<button onclick="saveGoal()">Save Goal</button>
+<p id="goalText"></p><div class="bar"><div class="fill" id="goalBar" style="width:0%"></div></div><p id="goalPct"></p></div>
+<div class="card"><h2>➕ Add Entry</h2>
+<input id="eDate" type="date">
+<div class="row"><select id="eType"><option value="IN">Money IN 💰</option><option value="OUT">Money OUT 💸</option></select>
+<select id="eCat"><option>Pocket Money</option><option>Snacks</option><option>Books</option><option>Travel</option><option>Games</option><option>Other</option></select></div>
+<input id="eAmt" type="number" placeholder="Amount ₹">
+<input id="eNote" placeholder="Note - e.g. Tiffin, Maa diyeche">
+<button id="addBtn" onclick="addEntry()">Add Entry</button><p id="err" style="color:red"></p></div>
+<div class="card"><h2>🔍 Filter / Search</h2>
+<input id="fSearch" placeholder="Search Note..." oninput="render()">
+<select id="fCat" onchange="render()"><option value="">All Categories</option><option>Pocket Money</option><option>Snacks</option><option>Books</option><option>Travel</option><option>Games</option><option>Other</option></select>
+<button class="gray" onclick="clearFilter()">Clear Filter</button></div>
+<div class="card"><h2>📊 Category Chart</h2><div class="chart" id="chart"></div></div>
+<div class="card"><h2>🧠 Smart Alerts</h2><div id="alerts"></div></div>
+<div class="card"><h2>[STRIPPED 3 bytes] history</h2><table><thead><tr><th>Date</th><th>Type</th><th>Cat</th><th>Amt</th><th>Note</th><th>Action</th></tr></thead><tbody id="list"></tbody></table></div>
 <script>
-let total=0;
-function add(){
-let v=document.getElementById('taka').value;
-total+=Number(v);
-document.getElementById('total').innerText="Total: "+total+" Taka";
-document.getElementById('taka').value="";
-}
+let entries=JSON.parse(localStorage.getItem('mw_entries')||'[]');
+let goal=JSON.parse(localStorage.getItem('mw_goal')||'null');
+let editId=null;
+function save(){localStorage.setItem('mw_entries',JSON.stringify(entries));localStorage.setItem('mw_goal',JSON.stringify(goal));}
+function saveGoal(){let n=document.getElementById('gName').value,a=+document.getElementById('gAmt').value,d=document.getElementById('gDate').value;if(!n||!a||a<=0||!d){alert('Goal Name, Amount >0, Date dao');return}goal={name:n,amt:a,date:d};save();render();alert('Goal Saved!');}
+function addEntry(){let date=document.getElementById('eDate').value,type=document.getElementById('eType').value,cat=document.getElementById('eCat').value,amt=+document.getElementById('eAmt').value,note=document.getElementById('eNote').value.trim();let err=document.getElementById('err');if(!date){err.innerText='Date dao!';return}if(!amt||amt<=0){err.innerText='Amount 0 er besi hote hobe!';return}if(!note){err.innerText='Note dao!';return}err.innerText='';if(editId){let e=entries.find(x=>x.id==editId);e.date=date;e.type=type;e.cat=cat;e.amt=amt;e.note=note;editId=null;document.getElementById('addBtn').innerText='Add Entry';}else entries.unshift({id:Date.now(),date,type,cat,amt,note});document.getElementById('eAmt').value='';document.getElementById('eNote').value='';save();render();}
+function delEntry(id){if(confirm('Delete korbo?')){entries=entries.filter(x=>x.id!=id);save();render();}}
+function editEntry(id){let e=entries.find(x=>x.id==id);document.getElementById('eDate').value=e.date;document.getElementById('eType').value=e.type;document.getElementById('eCat').value=e.cat;document.getElementById('eAmt').value=e.amt;document.getElementById('eNote').value=e.note;editId=id;document.getElementById('addBtn').innerText='Update Entry';window.scrollTo(0,0);}
+function clearFilter(){document.getElementById('fSearch').value='';document.getElementById('fCat').value='';render();}
+function render(){let tin=0,tout=0;entries.forEach(e=>{if(e.type=='IN')tin+=e.amt;else tout+=e.amt});let bal=tin-tout;document.getElementById('tIn').innerText='₹'+tin;document.getElementById('tOut').innerText='₹'+tout;document.getElementById('tBal').innerText='₹'+bal;let s=document.getElementById('fSearch').value.toLowerCase(),fc=document.getElementById('fCat').value;let list=entries.filter(e=>(!fc||e.cat==fc)&&(!s||e.note.toLowerCase().includes(s)));document.getElementById('list').innerHTML=list.map(e=>`<tr><td>${e.date}</td><td>${e.type}</td><td>${e.cat}</td><td>₹${e.amt}</td><td>${e.note}</td><td><button onclick="editEntry(${e.id})" style="width:auto;padding:5px 8px">Edit</button> <button class="red" onclick="delEntry(${e.id})" style="width:auto;padding:5px 8px">Del</button></td></tr>`).join('')||'<tr><td colspan=6>No entries</td></tr>';let cats={};entries.filter(e=>e.type=='OUT').forEach(e=>cats[e.cat]=(cats[e.cat]||0)+e.amt);let max=Math.max(...Object.values(cats),1);document.getElementById('chart').innerHTML=Object.keys(cats).map(c=>`<div><span>${c} - ₹${cats[c]}</span><i style="width:${cats[c]/max*100}%"></i></div>`).join('')||'No spending yet';if(goal){let pct=Math.min(100,Math.round(bal/goal.amt*100));document.getElementById('goalText').innerText=`Goal: ${goal.name} - ₹${goal.amt} by ${goal.date}`;document.getElementById('goalBar').style.width=pct+'%';document.getElementById('goalPct').innerText=pct+'% completed. Balance ₹'+bal;document.getElementById('gName').value=goal.name;document.getElementById('gAmt').value=goal.amt;document.getElementById('gDate').value=goal.date;}let a=[];if(goal){if(bal>=goal.amt)a.push('🎉 Goal Reached! Great job!');else{let days=Math.max(1,Math.ceil((new Date(goal.date)-new Date())/86400000));let per=Math.ceil((goal.amt-bal)/days);a.push(`📊 Save ₹${per} a day to reach your goal in ${days} days`);}}if(tout>0){let top=Object.keys(cats).sort((x,y)=>cats[y]-cats[x])[0];let p=Math.round(cats[top]/tout*100);a.push(`⚠️ ${top} are ${p}% of your spending`);a.push(`📊 You spend most on ${top} (₹${cats[top]})`);}document.getElementById('alerts').innerHTML=a.map(x=>`<div class="alert">${x}</div>`).join('')||'No alerts yet';}
+render();
 </script>
 </body>
 </html>
